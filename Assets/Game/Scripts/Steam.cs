@@ -133,7 +133,7 @@ namespace Game
 		public void CreateLobby()
 		{
 			Debug.Log("Creating lobby...");
-			SteamAPICall_t handle = SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, 10);
+			SteamAPICall_t handle = SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, 4);
 			m_LobbyCreated.Set(handle);
 			createLobbyButton.interactable = false;
 		}

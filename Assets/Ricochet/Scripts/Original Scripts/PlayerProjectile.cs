@@ -1,8 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Mirror;
 
-public class PlayerProjectile : MonoBehaviour
+public class PlayerProjectile : NetworkBehaviour
 {
     [SerializeField] private float speed;
     private float top = 5.85f;
@@ -11,7 +12,7 @@ public class PlayerProjectile : MonoBehaviour
 
     private PlayerShip owner;
 
-    /*void Update()
+    void Update()
     {
         if(transform.position.y >= top)
         {
@@ -31,14 +32,11 @@ public class PlayerProjectile : MonoBehaviour
             transform.position += Vector3.up * speed * Time.deltaTime;
         }
     }
-    public void Spawn()
-    {
-        gameObject.SetActive(true);  // Spawned enemies should reactivate
-    }
+
     public void Die()
     {
-        gameObject.SetActive(false);
-        ricochet = false;
+        if (isServer)
+            NetworkServer.Destroy(gameObject);
     }
 
     public void SetOwner(PlayerShip ship)
@@ -56,15 +54,16 @@ public class PlayerProjectile : MonoBehaviour
         return ricochet;
     }
 
+    [ServerCallback]
     private void OnTriggerEnter2D(Collider2D other)
     {
         if(other.TryGetComponent<PlayerShip>(out PlayerShip playerShip) && ricochet)
         {
             if(playerShip != owner)
             {
-                owner.AddToScore(1);
-                playerShip.TakeDamage(1);
+                /*owner.AddToScore(1);
+                playerShip.TakeDamage(1);*/
             }
         }
-    }*/
+    }
 }

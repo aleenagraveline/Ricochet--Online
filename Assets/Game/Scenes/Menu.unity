@@ -1953,14 +1953,18 @@ MonoBehaviour:
   offlineSceneLoadDelay: 0
   transport: {fileID: 593210325}
   networkAddress: localhost
-  maxConnections: 100
+  maxConnections: 4
   disconnectInactiveConnections: 0
   disconnectInactiveTimeout: 60
   authenticator: {fileID: 0}
   playerPrefab: {fileID: 1526367518386589143, guid: 9ba6c9b247eaaf749b7e1b201151e92f, type: 3}
   autoCreatePlayer: 1
-  playerSpawnMethod: 0
-  spawnPrefabs: []
+  playerSpawnMethod: 1
+  spawnPrefabs:
+  - {fileID: 5313406662774935689, guid: 8dee446a72b91544d96cc87d4f790307, type: 3}
+  - {fileID: 2714573677378259648, guid: 2923785f97bbee14db479f7be9fa72e5, type: 3}
+  - {fileID: 530893826223437673, guid: e3849faf53e6d5a43b428a139594f703, type: 3}
+  - {fileID: 4784332256658030970, guid: 311747c818bc02c4aa33725750d40176, type: 3}
   exceptionsDisconnect: 1
   snapshotSettings:
     bufferTimeMultiplier: 2
@@ -1976,6 +1980,16 @@ MonoBehaviour:
   evaluationMethod: 0
   evaluationInterval: 3
   timeInterpolationGui: 0
+  playerColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.48235294, g: 1, b: 0.68235296, a: 1}
+  - {r: 0.29803923, g: 0.5764706, b: 0.21568628, a: 1}
+  - {r: 1, g: 0.20784314, b: 0.5803922, a: 1}
+  playerBullets:
+  - {fileID: 1285059917289140029, guid: 8dee446a72b91544d96cc87d4f790307, type: 3}
+  - {fileID: 4553734923435629974, guid: 2923785f97bbee14db479f7be9fa72e5, type: 3}
+  - {fileID: 801702934767724799, guid: e3849faf53e6d5a43b428a139594f703, type: 3}
+  - {fileID: 7143799287413569230, guid: 311747c818bc02c4aa33725750d40176, type: 3}
 --- !u!1 &776136323
 GameObject:
   m_ObjectHideFlags: 0

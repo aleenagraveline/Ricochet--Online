@@ -3,15 +3,20 @@ using System.Collections.Generic;
 using UnityEngine;
 using System;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using Mirror;
 
 public class EndManager : MonoBehaviour
 {
     [SerializeField] private List<PlayerShip> deadShips = new List<PlayerShip>();
     public static event Action<List<PlayerShip>> OnGameOver;
-    [SerializeField] private StartManager start;
 
-    private void Awake()
+    // "Submit" from the project-wide Input Actions (UI map): Enter on keyboard, A/South on gamepad.
+    private InputAction restartAction;
+
+    /*private void Awake()
     {
+        restartAction = InputSystem.actions.FindAction("UI/Submit");
         Initialize();
     }
 
@@ -34,14 +39,17 @@ public class EndManager : MonoBehaviour
             Debug.Log("Game Over");
         }
 
-        if(Input.GetButtonDown("P1Button1") || Input.GetButtonDown("P2Button1") || Input.GetButtonDown("P3Button1") || Input.GetButtonDown("P4Button1"))
+        // Online, only the host (server) can restart. ServerChangeScene reloads the
+        // scene for every connected player; SceneManager.LoadScene would only reload
+        // it on this one machine and break the connection.
+        if (NetworkServer.active && restartAction.WasPressedThisFrame())
         {
-            SceneManager.LoadScene("Ricochet!");
+            NetworkManager.singleton.ServerChangeScene(SceneManager.GetActiveScene().name);
         }
     }
 
     public void AddDeadShip(PlayerShip ship)
     {
         deadShips.Add(ship);
-    }
+    }*/
 }
