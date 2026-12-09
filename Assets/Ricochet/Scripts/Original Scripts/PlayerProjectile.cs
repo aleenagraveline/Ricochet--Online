@@ -20,7 +20,7 @@ public class PlayerProjectile : NetworkBehaviour
         }
         else if(transform.position.y <= bottom)
         {
-            Die();
+            Destruct();
         }
 
         if (ricochet)
@@ -33,7 +33,7 @@ public class PlayerProjectile : NetworkBehaviour
         }
     }
 
-    public void Die()
+    public void Destruct()
     {
         if (isServer)
             NetworkServer.Destroy(gameObject);
@@ -61,8 +61,16 @@ public class PlayerProjectile : NetworkBehaviour
         {
             if(playerShip != owner)
             {
-                /*owner.AddToScore(1);
-                playerShip.TakeDamage(1);*/
+                if(owner != null)
+                {
+                    owner.AddToScore(1);
+                }
+
+                if(playerShip != null)
+                {
+                    playerShip.TakeDamage(1);
+                    Destruct();
+                }
             }
         }
     }

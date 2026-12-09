@@ -29,10 +29,11 @@ namespace Game
 		private CSteamID activeLobbyId;
 
 		// App ID 480 is shared by developers worldwide, and a lobby search only returns ~50 results.
-		// Every lobby we create is tagged with this key/value, and searches ask Steam for only those,
-		// so other people's 480 lobbies (including other students' projects) can't push ours out of the list.
-		private const string GameKey = "game";
-		private const string GameValue = "Ricochet";
+		// Every lobby made from the class demo is tagged "bobcat" = "Yes" (see OnLobbyCreated), so
+		// searches ask Steam for only those: class lobbies (ours and classmates') can't be pushed
+		// out of the list by everyone else's 480 lobbies.
+		private const string LobbyTagKey = "bobcat";
+		private const string LobbyTagValue = "Yes";
 
 		private IEnumerator Start()
 		{
@@ -73,8 +74,8 @@ namespace Game
 			Debug.Log("Requesting lobby list from Steam...");
 
 			SteamMatchmaking.AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter.k_ELobbyDistanceFilterWorldwide);
-			// Only return lobbies created by this game (see GameKey)
-			SteamMatchmaking.AddRequestLobbyListStringFilter(GameKey, GameValue, ELobbyComparison.k_ELobbyComparisonEqual);
+			// Only return class lobbies (see LobbyTagKey)
+			SteamMatchmaking.AddRequestLobbyListStringFilter(LobbyTagKey, LobbyTagValue, ELobbyComparison.k_ELobbyComparisonEqual);
 			//SteamMatchmaking.AddRequestLobbyListStringFilter("gameVersion", "1.0", ELobbyComparison.k_ELobbyComparisonEqual);
 			//SteamMatchmaking.AddRequestLobbyListNumericalFilter("slotsAvailable", 1, ELobbyComparison.k_ELobbyComparisonEqualToOrGreaterThan);
 
@@ -165,10 +166,7 @@ namespace Game
 			SteamMatchmaking.SetLobbyData(activeLobbyId, "HostAddress", hostSteamID);
 
 			// Add custom "bobcat" data to find Bobcat servers
-			SteamMatchmaking.SetLobbyData(activeLobbyId, "bobcat", "Yes");
-
-			// Tag the lobby as a Ricochet lobby so FindLobbies can filter for it
-			SteamMatchmaking.SetLobbyData(activeLobbyId, GameKey, GameValue);
+			SteamMatchmaking.SetLobbyData(activeLobbyId, LobbyTagKey, LobbyTagValue);
 
 			OnLobbyJoin?.Invoke();
 		}

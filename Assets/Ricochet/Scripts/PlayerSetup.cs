@@ -3,7 +3,7 @@ using Mirror;
 
 public class PlayerSetup : NetworkBehaviour
 {
-    [SyncVar]
+    [SyncVar(hook = nameof(OnPlayerNumChanged))]
     private int playerNum;
 
     [SyncVar(hook = nameof(SyncPlayerColor))]
@@ -13,14 +13,23 @@ public class PlayerSetup : NetworkBehaviour
 
     private SpriteRenderer sr;
 
+    private UIController ui;
+
     void Awake()
     {
         sr = GetComponent<SpriteRenderer>();
+        ui = FindAnyObjectByType<UIController>();
     }
 
     void SyncPlayerColor(Color oldColor, Color newColor)
     {
         sr.color = newColor;
+    }
+
+    void OnPlayerNumChanged(int oldPlayerNum, int newPlayerNum)
+    {
+        ui.ClaimPlayerPanel(newPlayerNum);
+        GetComponent<PlayerShip>().ShowInitialStats();
     }
 
     public Color GetPlayerColor()

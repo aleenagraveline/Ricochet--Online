@@ -3,21 +3,29 @@ using System.Collections.Generic;
 using UnityEngine;
 using System;
 using UnityEngine.SceneManagement;
-using UnityEngine.InputSystem;
 using Mirror;
 
-public class EndManager : MonoBehaviour
+public class EndManager : NetworkBehaviour
 {
     [SerializeField] private List<PlayerShip> deadShips = new List<PlayerShip>();
-    public static event Action<List<PlayerShip>> OnGameOver;
 
-    // "Submit" from the project-wide Input Actions (UI map): Enter on keyboard, A/South on gamepad.
-    private InputAction restartAction;
+    public static event Action<List<PlayerShip>, int> OnGameOver;
 
-    /*private void Awake()
+    [SyncVar]
+    private int winnerNum;
+
+    [SyncVar(hook = nameof(GameEnded))]
+    private bool gameOver;
+
+    private void Awake()
     {
-        restartAction = InputSystem.actions.FindAction("UI/Submit");
         Initialize();
+        gameOver = false;
+    }
+
+    private void OnDestroy()
+    {
+        Dispose();
     }
 
     public void Initialize()
@@ -30,26 +38,61 @@ public class EndManager : MonoBehaviour
         PlayerShip.OnShipDeath -= AddDeadShip;
     }
 
+    // gameEnded = newValue
+    // gameNotEnded = oldValue
+    void GameEnded(bool gameNotEnded, bool gameEnded)
+    {
+        if(gameEnded)
+        {
+            OnGameOver?.Invoke(GetAllShips(), winnerNum);
+        }
+    }
+
     void Update()
     {
-        if(deadShips.Count >= start.GetNumPlayers() - 1)
+        if(!gameOver && NetworkServer.active && deadShips.Count >= NetworkManager.singleton.numPlayers - 1 && NetworkManager.singleton.numPlayers >= 2)
         {
-            OnGameOver?.Invoke(start.GetPlayers());
             Dispose();
             Debug.Log("Game Over");
+            winnerNum = GetWinnerNum(); 
+            gameOver = true;
+        }
+    }
+
+    private int GetWinnerNum()
+    {
+        foreach (PlayerShip ship in GetAllShips())
+        {
+            if (!ship.GetIsDead())
+                return ship.GetSetup().GetPlayerNum();
         }
 
-        // Online, only the host (server) can restart. ServerChangeScene reloads the
-        // scene for every connected player; SceneManager.LoadScene would only reload
-        // it on this one machine and break the connection.
-        if (NetworkServer.active && restartAction.WasPressedThisFrame())
-        {
-            NetworkManager.singleton.ServerChangeScene(SceneManager.GetActiveScene().name);
-        }
+        return deadShips[deadShips.Count - 1].GetSetup().GetPlayerNum();
     }
 
     public void AddDeadShip(PlayerShip ship)
     {
         deadShips.Add(ship);
-    }*/
+    }
+
+    private List<PlayerShip> GetAllShips()
+    {
+        var ships = new List<PlayerShip>(
+            FindObjectsByType<PlayerShip>(FindObjectsInactive.Include));
+        ships.Sort((a, b) => b.GetScore().CompareTo(a.GetScore())); 
+
+        return ships;
+    }
+
+    public void RestartGame()
+    {
+        if (!NetworkServer.active) return;
+
+        NetworkManager.singleton.ServerChangeScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void QuitGame()
+    {
+        Application.Quit();
+    }
 }

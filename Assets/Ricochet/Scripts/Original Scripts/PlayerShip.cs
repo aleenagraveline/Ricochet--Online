@@ -16,11 +16,13 @@ public class PlayerShip : NetworkBehaviour
 	[SyncVar(hook = nameof(OnScoreChanged))]
 	[SerializeField] private int score;
 
-	public static event Action<int> OnTakeDamage;
-	public static event Action<int> OnIncreaseScore;
+	public static event Action<int, int> OnTakeDamage;
+	public static event Action<int, int> OnIncreaseScore;
 	public static event Action<PlayerShip> OnShipDeath;
 
+	[SyncVar(hook = nameof(DisableShip))]
 	private bool isDead = false;
+
 	private bool canShoot = false;
 
 	private float leftLimit = -9.9f;
@@ -50,7 +52,7 @@ public class PlayerShip : NetworkBehaviour
 	[Command]
 	void CmdShoot()
     {
-		Vector3 spawnPos = new Vector3(transform.position.x, -4.3f, transform.position.z);
+		Vector3 spawnPos = new Vector3(transform.position.x, -2.36f, transform.position.z);
 
 		PlayerProjectile bullet = Instantiate(setup.GetBullet());
 		bullet.transform.position = spawnPos;
@@ -58,6 +60,17 @@ public class PlayerShip : NetworkBehaviour
 
 		NetworkServer.Spawn(bullet.gameObject);
 	}
+
+	// isDisabled = isDead changed to true
+	// isEnabled = old value was isDead = false
+	void DisableShip(bool isEnabled, bool isDisabled)
+    {
+		if(isDisabled)
+        {
+			GetComponent<SpriteRenderer>().enabled = false;
+			GetComponent<Collider2D>().enabled = false;
+		}
+    }
 
 	// Update is called once per frame
 	void Update()
@@ -88,25 +101,18 @@ public class PlayerShip : NetworkBehaviour
 
 	void OnHealthChanged(int oldHealth, int newHealth)
     {
-		//health = newHealth;
-    }
+		OnTakeDamage?.Invoke(health, setup.GetPlayerNum());
+	}
 
 	void OnScoreChanged(int oldScore, int newScore)
     {
-		//score = newScore;
-    }
-
-	void Start()
-    {
-		OnTakeDamage?.Invoke(health);
-		OnIncreaseScore?.Invoke(score);
+		OnIncreaseScore?.Invoke(score, setup.GetPlayerNum());
 	}
 
 	public void TakeDamage(int amount)
 	{
 		health -= amount;
-		OnTakeDamage?.Invoke(health);
-		if (health == 0)
+		if (health <= 0)
 		{
 			Die();
 		}
@@ -115,13 +121,37 @@ public class PlayerShip : NetworkBehaviour
 	public void Die()
     {
 		OnShipDeath?.Invoke(this);
-		gameObject.SetActive(false);
 		isDead = true;
     }
 
 	public void AddToScore(int amount)
 	{
 		score += amount;
-		OnIncreaseScore?.Invoke(score);
+	}
+
+	public int GetScore()
+    {
+		return score;
+    }
+
+	public int GetHealth()
+    {
+		return health;
+    }
+
+	public PlayerSetup GetSetup()
+    {
+		return setup;
+    }
+
+	public void ShowInitialStats()
+	{
+		OnTakeDamage?.Invoke(health, setup.GetPlayerNum());
+		OnIncreaseScore?.Invoke(score, setup.GetPlayerNum());
+	}
+
+	public bool GetIsDead()
+	{
+		return isDead;
 	}
 }
