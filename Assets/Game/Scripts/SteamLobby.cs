@@ -37,6 +37,12 @@ namespace Game
 		private const string StartedKey = "started";
 		private bool hasJoinedGame;
 
+		// This script sits on the Steam object, which survives scene changes (SteamManager calls
+		// DontDestroyOnLoad). Once the Game scene loads, the menu UI below is destroyed, but Steam
+		// keeps firing lobby callbacks. Unity reports destroyed objects as null, so callbacks check
+		// this and skip all UI work instead of throwing NullReferenceExceptions.
+		private bool MenuUIGone => membersListText == null;
+
 		private void Awake()
 		{
 			steamManager = FindAnyObjectByType<Steam>();
@@ -54,11 +60,14 @@ namespace Game
 
 		private void OnDestroy()
 		{
-			inputField.onSubmit.RemoveAllListeners();
+			// The input field may already be destroyed (e.g. when quitting from the Game scene)
+			if (inputField != null)
+				inputField.onSubmit.RemoveAllListeners();
 			Steam.OnLobbyJoin -= HandleLobbyJoin;
 
-			// Stop listening once the menu is gone (e.g. after loading the Game scene),
-			// so Steam doesn't call into destroyed UI.
+			// Stop listening to Steam once this script is gone
+			m_LobbyChatMsg?.Dispose();
+			m_LobbyStatusUpdate?.Dispose();
 			m_LobbyDataUpdate?.Dispose();
 		}
 
@@ -91,6 +100,9 @@ namespace Game
         {
 			// Make sure that the callback is meant for this lobby
 			if (messageCallback.m_ulSteamIDLobby != steamManager.ActiveLobbyId.m_SteamID) return;
+
+			// In the Game scene there's no chat UI to show it in
+			if (MenuUIGone) return;
 
 			// Allocate a buffer to hold the incoming data (Steam lobby messages are typically small text)
 			byte[] data = new byte[4096];
@@ -134,6 +146,9 @@ namespace Game
 		{
 			// Make sure that the callback is meant for this lobby
 			if (callback.m_ulSteamIDLobby != steamManager.ActiveLobbyId.m_SteamID) return;
+
+			// In the Game scene there's no chat or member list to update
+			if (MenuUIGone) return;
 
 			// User who's state changed
 			CSteamID changedUser = new CSteamID(callback.m_ulSteamIDUserChanged);
@@ -246,10 +261,14 @@ namespace Game
 			// Make sure that the callback is meant for this lobby
 			if (callback.m_ulSteamIDLobby != steamManager.ActiveLobbyId.m_SteamID) return;
 
+			// Check for the host starting first: this doesn't need any UI
+			TryJoinStartedGame();
+
+			// In the Game scene there's no member list to redraw
+			if (MenuUIGone) return;
+
 			// Someone's ready state (or the lobby's data) changed: redraw the member list
 			UpdateMemberStatus();
-
-			TryJoinStartedGame();
 		}
 
 		// Clients: once the host has started, connect to them through Mirror.
