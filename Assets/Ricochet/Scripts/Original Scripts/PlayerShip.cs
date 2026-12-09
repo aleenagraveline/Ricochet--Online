@@ -5,10 +5,12 @@ using Game;
 using System;
 using Mirror;
 using UnityEngine.InputSystem;
+using System.Threading;
 
 public class PlayerShip : NetworkBehaviour
 {
 	[SerializeField] private float speed = 5f;
+	[SerializeField] private float firingDelay;
 
 	[SyncVar(hook = nameof(OnHealthChanged))]
 	[SerializeField] private int health;
@@ -28,6 +30,8 @@ public class PlayerShip : NetworkBehaviour
 	private float leftLimit = -9.9f;
 	private float rightLimit = 9.9f;
 
+	private float fireTimer;
+
 	private PlayerSetup setup;
 
 	// Actions from the project-wide Input Actions asset (Assets/InputSystem_Actions).
@@ -42,11 +46,27 @@ public class PlayerShip : NetworkBehaviour
 
 		moveAction = InputSystem.actions.FindAction("Player/Move");
 		shootAction = InputSystem.actions.FindAction("Player/Shoot");
+		fireTimer = firingDelay;
 	}
 
 	public void EnableShooting()
 	{
 		canShoot = true;
+	}
+
+	public void DisableShooting()
+	{
+		canShoot = false;
+	}
+
+	private void WaitForFiringDelay()
+	{
+		fireTimer -= Time.deltaTime;
+		if(fireTimer <= 0)
+		{
+			EnableShooting();
+			fireTimer = firingDelay;
+		}
 	}
 
 	[Command]
@@ -77,7 +97,7 @@ public class PlayerShip : NetworkBehaviour
 	{
 		if (!isLocalPlayer) return;
 
-		if (canShoot && !isDead)
+		if (!isDead)
 		{
 			Vector2 playerInput = moveAction.ReadValue<Vector2>();
 
@@ -91,9 +111,15 @@ public class PlayerShip : NetworkBehaviour
 				transform.position = new Vector3(leftLimit, transform.position.y, transform.position.z);
 			}
 
-			if (shootAction.WasPressedThisFrame())
+			if (canShoot && shootAction.WasPressedThisFrame())
 			{
 				CmdShoot();
+				DisableShooting();
+				WaitForFiringDelay();
+			}
+			else if(!canShoot)
+			{
+				WaitForFiringDelay();
 			}
 		}
 

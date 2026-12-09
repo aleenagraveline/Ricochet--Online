@@ -124,10 +124,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 817a27c194d3e9040a5bdde7331c9bc1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
   speed: 10
+  firingDelay: 0.2
   health: 3
-  bullet: {fileID: 1285059917289140029, guid: 8dee446a72b91544d96cc87d4f790307, type: 3}
-  hudPanel: {fileID: 0}
+  score: 0
 --- !u!58 &1785691588784074571
 CircleCollider2D:
   m_ObjectHideFlags: 0
