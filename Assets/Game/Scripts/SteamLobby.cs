@@ -1,3 +1,4 @@
+using Mirror;
 using Steamworks;
 using System.Collections.Generic;
 using System.Text;
@@ -29,6 +30,13 @@ namespace Game
 		[SerializeField] private Button startButton;
 		private bool isReady;
 
+		[Header("Start")]
+		// Fires on every member's machine when lobby data or any member's data changes
+		// (e.g. someone toggles ready, or the host marks the game as started).
+		private Callback<LobbyDataUpdate_t> m_LobbyDataUpdate;
+		private const string StartedKey = "started";
+		private bool hasJoinedGame;
+
 		private void Awake()
 		{
 			steamManager = FindAnyObjectByType<Steam>();
@@ -40,13 +48,18 @@ namespace Game
 		{
 			m_LobbyChatMsg = Callback<LobbyChatMsg_t>.Create(OnLobbyChatMsg);
 			m_LobbyStatusUpdate = Callback<LobbyChatUpdate_t>.Create(OnLobbyStatusUpdate);
-			inputField.onSubmit.AddListener(SendChatMessage);		
+			m_LobbyDataUpdate = Callback<LobbyDataUpdate_t>.Create(OnLobbyDataUpdate);
+			inputField.onSubmit.AddListener(SendChatMessage);
 		}
 
 		private void OnDestroy()
 		{
 			inputField.onSubmit.RemoveAllListeners();
 			Steam.OnLobbyJoin -= HandleLobbyJoin;
+
+			// Stop listening once the menu is gone (e.g. after loading the Game scene),
+			// so Steam doesn't call into destroyed UI.
+			m_LobbyDataUpdate?.Dispose();
 		}
 
 		public void SendChatMessage(string msg)
@@ -221,6 +234,47 @@ namespace Game
 		{
 			SteamMatchmaking.SetLobbyJoinable(steamManager.ActiveLobbyId, false);
 			NetManager.singleton.StartHost();
+			hasJoinedGame = true;
+
+			// Tell everyone else in the lobby the game is running.
+			// Their OnLobbyDataUpdate sees this and connects them to the host.
+			SteamMatchmaking.SetLobbyData(steamManager.ActiveLobbyId, StartedKey, "Yes");
+		}
+
+		private void OnLobbyDataUpdate(LobbyDataUpdate_t callback)
+		{
+			// Make sure that the callback is meant for this lobby
+			if (callback.m_ulSteamIDLobby != steamManager.ActiveLobbyId.m_SteamID) return;
+
+			// Someone's ready state (or the lobby's data) changed: redraw the member list
+			UpdateMemberStatus();
+
+			TryJoinStartedGame();
+		}
+
+		// Clients: once the host has started, connect to them through Mirror.
+		private void TryJoinStartedGame()
+		{
+			if (hasJoinedGame) return;
+
+			CSteamID lobbyId = steamManager.ActiveLobbyId;
+
+			// The host is already in the game (StartHost), so only joiners connect
+			if (SteamMatchmaking.GetLobbyOwner(lobbyId) == SteamUser.GetSteamID()) return;
+
+			if (SteamMatchmaking.GetLobbyData(lobbyId, StartedKey) != "Yes") return;
+
+			// The host's Steam ID, stored in Steam.OnLobbyCreated. FizzySteamworks uses it as the address.
+			string hostAddress = SteamMatchmaking.GetLobbyData(lobbyId, "HostAddress");
+			if (string.IsNullOrEmpty(hostAddress))
+			{
+				Debug.LogError("Game started but host has no HostAddress set!");
+				return;
+			}
+
+			hasJoinedGame = true;
+			NetworkManager.singleton.networkAddress = hostAddress;
+			NetworkManager.singleton.StartClient();
 		}
 	}
 }
