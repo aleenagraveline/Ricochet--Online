@@ -28,6 +28,12 @@ namespace Game
 		public CSteamID ActiveLobbyId => activeLobbyId;
 		private CSteamID activeLobbyId;
 
+		// App ID 480 is shared by developers worldwide, and a lobby search only returns ~50 results.
+		// Every lobby we create is tagged with this key/value, and searches ask Steam for only those,
+		// so other people's 480 lobbies (including other students' projects) can't push ours out of the list.
+		private const string GameKey = "game";
+		private const string GameValue = "Ricochet";
+
 		private IEnumerator Start()
 		{
 			createLobbyButton.interactable = false;
@@ -67,6 +73,8 @@ namespace Game
 			Debug.Log("Requesting lobby list from Steam...");
 
 			SteamMatchmaking.AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter.k_ELobbyDistanceFilterWorldwide);
+			// Only return lobbies created by this game (see GameKey)
+			SteamMatchmaking.AddRequestLobbyListStringFilter(GameKey, GameValue, ELobbyComparison.k_ELobbyComparisonEqual);
 			//SteamMatchmaking.AddRequestLobbyListStringFilter("gameVersion", "1.0", ELobbyComparison.k_ELobbyComparisonEqual);
 			//SteamMatchmaking.AddRequestLobbyListNumericalFilter("slotsAvailable", 1, ELobbyComparison.k_ELobbyComparisonEqualToOrGreaterThan);
 
@@ -158,6 +166,9 @@ namespace Game
 
 			// Add custom "bobcat" data to find Bobcat servers
 			SteamMatchmaking.SetLobbyData(activeLobbyId, "bobcat", "Yes");
+
+			// Tag the lobby as a Ricochet lobby so FindLobbies can filter for it
+			SteamMatchmaking.SetLobbyData(activeLobbyId, GameKey, GameValue);
 
 			OnLobbyJoin?.Invoke();
 		}

@@ -9,10 +9,15 @@ using UnityEngine.InputSystem;
 public class PlayerShip : NetworkBehaviour
 {
 	[SerializeField] private float speed = 5f;
+
+	[SyncVar(hook = nameof(OnHealthChanged))]
 	[SerializeField] private int health;
 
-	public static event Action<string, int> OnTakeDamage;
-	public static event Action<string, int> OnIncreaseScore;
+	[SyncVar(hook = nameof(OnScoreChanged))]
+	[SerializeField] private int score;
+
+	public static event Action<int> OnTakeDamage;
+	public static event Action<int> OnIncreaseScore;
 	public static event Action<PlayerShip> OnShipDeath;
 
 	private bool isDead = false;
@@ -36,16 +41,6 @@ public class PlayerShip : NetworkBehaviour
 		moveAction = InputSystem.actions.FindAction("Player/Move");
 		shootAction = InputSystem.actions.FindAction("Player/Shoot");
 	}
-
-    /*public void Initialize()
-    {
-		StartManager.OnStartGame += EnableShooting;
-    }
-
-	public void Dispose()
-    {
-		StartManager.OnStartGame -= EnableShooting;
-    }*/
 
 	public void EnableShooting()
 	{
@@ -87,27 +82,34 @@ public class PlayerShip : NetworkBehaviour
 			{
 				CmdShoot();
 			}
-
-			/*if (health == 0)
-			{
-				Die();
-			}*/
 		}
 
 	}
 
-	/*void Start()
+	void OnHealthChanged(int oldHealth, int newHealth)
     {
-		SetScore(0);
-		SetInputPrefix(PlayerID);
-		OnTakeDamage?.Invoke(GetInputPrefix(), health);
-		OnIncreaseScore?.Invoke(GetInputPrefix(), GetScore());
+		//health = newHealth;
+    }
+
+	void OnScoreChanged(int oldScore, int newScore)
+    {
+		//score = newScore;
+    }
+
+	void Start()
+    {
+		OnTakeDamage?.Invoke(health);
+		OnIncreaseScore?.Invoke(score);
 	}
 
 	public void TakeDamage(int amount)
 	{
 		health -= amount;
-		OnTakeDamage?.Invoke(GetInputPrefix(), health);
+		OnTakeDamage?.Invoke(health);
+		if (health == 0)
+		{
+			Die();
+		}
 	}
 
 	public void Die()
@@ -115,12 +117,11 @@ public class PlayerShip : NetworkBehaviour
 		OnShipDeath?.Invoke(this);
 		gameObject.SetActive(false);
 		isDead = true;
-		Dispose();
     }
 
 	public void AddToScore(int amount)
 	{
-		SetScore(GetScore() + amount);
-		OnIncreaseScore?.Invoke(GetInputPrefix(), GetScore());
-	}*/
+		score += amount;
+		OnIncreaseScore?.Invoke(score);
+	}
 }
