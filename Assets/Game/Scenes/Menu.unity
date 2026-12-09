@@ -1893,6 +1893,7 @@ GameObject:
   - component: {fileID: 593210324}
   - component: {fileID: 593210326}
   - component: {fileID: 593210325}
+  - component: {fileID: 593210327}
   m_Layer: 0
   m_Name: NetManager
   m_TagString: Untagged
@@ -1990,6 +1991,24 @@ MonoBehaviour:
   - {fileID: 4553734923435629974, guid: 2923785f97bbee14db479f7be9fa72e5, type: 3}
   - {fileID: 801702934767724799, guid: e3849faf53e6d5a43b428a139594f703, type: 3}
   - {fileID: 7143799287413569230, guid: 311747c818bc02c4aa33725750d40176, type: 3}
+--- !u!114 &593210327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 593210323}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96b149f511061407fb54895c057b7736, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mirror.Transports::Mirror.LatencySimulation
+  wrap: {fileID: 593210325}
+  latency: 100
+  jitter: 0.02
+  jitterSpeed: 1
+  unreliableLoss: 2
+  unreliableScramble: 2
 --- !u!1 &776136323
 GameObject:
   m_ObjectHideFlags: 0
